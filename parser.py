@@ -7,6 +7,7 @@ from datetime import datetime
 # Load the API key from .env file
 load_dotenv()
 client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-4-6")
 
 def parse_task(user_message):
     prompt = f"""
@@ -24,7 +25,7 @@ def parse_task(user_message):
     """
 
     response = client.messages.create(
-        model="claude-opus-4-6",
+        model=MODEL,
         max_tokens=300,
         messages=[
             {"role": "user", "content": prompt}
@@ -55,7 +56,7 @@ def parse_due_date(date_string):
     """
     
     response = client.messages.create(
-        model="claude-opus-4-6",
+        model=MODEL,
         max_tokens=50,
         messages=[
             {"role": "user", "content": prompt}
@@ -83,7 +84,7 @@ def merge_followup(task, question, answer):
     """
 
     response = client.messages.create(
-        model="claude-opus-4-6",
+        model=MODEL,
         max_tokens=100,
         messages=[
             {"role": "user", "content": prompt}

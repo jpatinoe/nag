@@ -1,9 +1,10 @@
 import os
-from fastapi import FastAPI, Form
+from fastapi import FastAPI, Form, Request, HTTPException
 from dotenv import load_dotenv
 from parser import parse_task, parse_due_date, merge_followup
 from database import setup_database, add_task, list_tasks, mark_done, set_due_date, update_task_name, save_pending_state, get_pending_state, clear_pending_state
 from twilio.rest import Client
+from twilio.request_validator import RequestValidator
 from datetime import datetime
 import threading
 from scheduler import check_tasks, morning_digest
@@ -27,8 +28,31 @@ def send_whatsapp(message):
         body=message
     )
 
+def is_valid_twilio_request(request: Request, form: dict) -> bool:
+    """Check the X-Twilio-Signature header so only Twilio can call the webhook.
+
+    Behind a proxy (e.g. Railway) the URL Twilio signed can differ from the one
+    the app sees, so set PUBLIC_WEBHOOK_URL to the exact URL configured in Twilio.
+    Set TWILIO_VALIDATE_SIGNATURE=false only for local testing.
+    """
+    if os.getenv("TWILIO_VALIDATE_SIGNATURE", "true").lower() == "false":
+        return True
+    validator = RequestValidator(os.getenv("TWILIO_AUTH_TOKEN", ""))
+    url = os.getenv("PUBLIC_WEBHOOK_URL") or str(request.url)
+    signature = request.headers.get("X-Twilio-Signature", "")
+    return validator.validate(url, form, signature)
+
 @app.post("/webhook")
-async def webhook(Body: str = Form(...), From: str = Form(...)):
+async def webhook(request: Request, Body: str = Form(...), From: str = Form(...)):
+    form = dict(await request.form())
+    if not is_valid_twilio_request(request, form):
+        raise HTTPException(status_code=403, detail="Invalid Twilio signature")
+
+    # Nag is single-user: ignore messages from anyone except the owner
+    if From != os.getenv("TWILIO_WHATSAPP_TO"):
+        print(f"Ignoring message from unknown sender {From}")
+        return {"status": "ignored"}
+
     message = Body.strip()
     print(f"Incoming from {From}: {message}")
 
@@ -93,7 +117,7 @@ async def webhook(Body: str = Form(...), From: str = Form(...)):
                 send_whatsapp(f"✅ Task {num} marked as done.")
             else:
                 send_whatsapp(f"No task number {num}.")
-        except:
+        except (ValueError, IndexError):
             send_whatsapp("Usage: done <number>")
         return {"status": "ok"}
 

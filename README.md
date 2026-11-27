@@ -62,22 +62,24 @@ WhatsApp ← Twilio ←————————— APScheduler (nudges) ←—�
    source venv/bin/activate
    pip install -r requirements.txt
    ```
-3. Create a `.env` file with your credentials:
+3. Copy `.env.example` to `.env` and fill in your credentials:
+   ```bash
+   cp .env.example .env
    ```
-   ANTHROPIC_API_KEY=your_key
-   TWILIO_ACCOUNT_SID=your_sid
-   TWILIO_AUTH_TOKEN=your_token
-   TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
-   TWILIO_WHATSAPP_TO=whatsapp:+yournumber
-   ```
-4. Start the webhook server:
+   `TWILIO_WHATSAPP_TO` is your own number: Nag is single-user and ignores messages from anyone else.
+4. Start the server (this also starts the scheduler for nudges and the morning digest):
    ```bash
    uvicorn webhook:app --reload
    ```
-5. Start the scheduler in a separate terminal:
-   ```bash
-   python scheduler.py
-   ```
+5. Point your Twilio WhatsApp sandbox webhook at `https://<your-host>/webhook` (for local testing, expose port 8000 with a tunnel such as ngrok).
+
+Other ways to run it:
+- `python nag.py`: a terminal-only version for trying the task parsing without Twilio
+- `python scheduler.py --test`: prints which tasks would be nudged right now, without sending anything
+
+## Security
+
+The webhook checks Twilio's `X-Twilio-Signature` header on every request, so only Twilio can post to it. Behind a proxy such as Railway, set `PUBLIC_WEBHOOK_URL` to the exact URL configured in Twilio, because the signature is computed over that URL. Set `TWILIO_VALIDATE_SIGNATURE=false` only for local testing.
 
 ## Project status
 

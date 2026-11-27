@@ -45,7 +45,7 @@ def main():
                     real_id = tasks[display_num - 1][0]
                     mark_done(real_id)
                     print(f"✅ Task {display_num} marked as done.\n")
-            except:
+            except (ValueError, IndexError):
                 print("Usage: done <number> or done all\n")
 
         

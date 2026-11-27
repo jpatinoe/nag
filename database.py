@@ -113,7 +113,7 @@ def get_pending_state(phone):
         row = cursor.fetchone()
         conn.close()
         return row
-    except:
+    except sqlite3.Error:
         conn.close()
         return None
 
@@ -123,7 +123,7 @@ def clear_pending_state(phone):
     try:
         conn.execute("DELETE FROM pending_state WHERE phone = ?", (phone,))
         conn.commit()
-    except:
+    except sqlite3.Error:
         pass
     conn.close()
     

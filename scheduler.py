@@ -83,7 +83,7 @@ def check_tasks():
             try:
                 due = datetime.fromisoformat(due_date)
                 time_left = due - now
-            except:
+            except (ValueError, TypeError):
                 pass
 
         # Handle overdue — nudge once then stop
@@ -161,7 +161,7 @@ def morning_digest():
                     overdue.append(name)
                 elif time_left < timedelta(hours=24):
                     due_today.append(name)
-            except:
+            except (ValueError, TypeError):
                 pass
         elif urgency == "high":
             no_date_high.append(name)
