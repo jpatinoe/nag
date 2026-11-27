@@ -1,4 +1,4 @@
-# Nag 🔔
+# Nag 
 
 A personal AI agent that remembers what you need to do ... and actually reminds you.
 
